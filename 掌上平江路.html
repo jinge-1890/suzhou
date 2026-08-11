@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>掌上平江路</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root{
+  --primary:#2f8fd8; --primary-light:#67b5f5; --primary-dark:#1c6fb3;
+  --orange:#ff8a34; --orange-deep:#f5701a;
+  --bg:#eef1f6; --card:#ffffff;
+  --text:#2b2b2b; --text-sub:#8a92a0; --text-light:#b0b6c0;
+}
+html,body{ height:100%; }
+body{
+  font-family:"SimHei","黑体","Heiti SC","Microsoft YaHei",sans-serif;
+  background:#fff; color:var(--text);
+  margin:0; overflow:hidden; height:100vh;
+}
+/* 手机外框容器：JS 计算 left/top 精确居中，transform scale 整体缩放，四周留白，外部不滚动 */
+.device{
+  position:fixed;
+  width:475px;
+  height:972px;
+  left:0; top:0;
+  transform-origin:top left;
+  transform:scale(1);
+}
+.device-frame{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  display:block;
+  z-index:2;
+  pointer-events:none;
+  filter:drop-shadow(0 24px 60px rgba(0,0,0,.4));   /* 阴影跟随外框圆角轮廓 */
+}
+/* 手机屏幕内容区：宽 430px，精确贴合外框透明屏幕区域 */
+.phone{
+  position:absolute;
+  left:4.772%;      /* 68/1425 左框 */
+  top:2.024%;       /* 59/2915 上框 */
+  width:430px;
+  height:95.917%;   /* 2796/2915 屏幕高 */
+  background:var(--bg);
+  border-radius:57px;   /* 与外框屏幕区圆角匹配，内容在圆角外被裁掉 */
+  overflow-x:hidden; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none;
+  z-index:0;
+}
+.phone::-webkit-scrollbar{ display:none; }
+/* 状态栏 */
+.statusbar{
+  height:30px; display:flex; align-items:flex-start; justify-content:space-between;
+  padding:10px 28px 0; font-size:15px; font-weight:500; color:#fff;
+  position:sticky; top:0; left:0; right:0; z-index:50; margin-bottom:-30px;
+}
+.statusbar.light{ color:#fff; }
+.statusbar .time{ font-variant-numeric:tabular-nums; letter-spacing:.5px; font-weight:600; }
+.statusbar .sys-icons{ display:flex; align-items:center; gap:5px; font-size:12px; }
+.statusbar .sys-icons .bars{ letter-spacing:1px; }
+.batt{ display:inline-flex; align-items:center; gap:2px; }
+.batt .cell{ width:22px; height:12px; border:1.5px solid currentColor; border-radius:3px; position:relative; padding:1px; }
+.batt .cell::after{ content:""; position:absolute; right:-3px; top:3px; width:2px; height:4px; background:currentColor; border-radius:0 1px 1px 0; }
+.batt .fill{ height:100%; width:30%; background:currentColor; border-radius:1px; }
+/* 顶部小程序胶囊 */
+.capsule{
+  display:flex; align-items:center; gap:0;
+  height:32px; border-radius:16px; background:rgba(255,255,255,.55);
+  border:1px solid rgba(0,0,0,.06);
+}
+.capsule .dots{ padding:0 12px; font-size:18px; letter-spacing:2px; line-height:1; color:#333; border-right:1px solid rgba(0,0,0,.12); }
+.capsule .target{ padding:0 10px; font-size:16px; color:#333; }
+
+/* 页面容器 */
+.page{ display:none; padding-bottom:70px; }
+.page.active{ display:block; animation:fade .3s ease; }
+@keyframes fade{ from{opacity:0} to{opacity:1} }
+
+/* ============ 首页 ============ */
+.home-top{
+  position:relative;
+}
+.home-header{
+  padding:0 12px;
+  position:absolute;
+  top:34px;
+  left:0;
+  right:0;
+  z-index:40;
+}
+.header-top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.loc{ color:#fff; flex-shrink:0; display:flex; flex-direction:column; align-items:center; }
+.loc .city{ font-size:16px; font-weight:400; line-height:1.1; text-shadow:0 2px 4px rgba(0,0,0,.3); }
+.loc .weather{ font-size:10px; opacity:.95; margin-top:3px; display:flex; align-items:center; justify-content:center; gap:4px; text-shadow:0 1px 2px rgba(0,0,0,.3); }
+.header-main{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:1;
+}
+.searchbar{
+  flex:1;
+  max-width:280px;
+  height:36px;
+  background:rgba(255,255,255,.9);
+  border-radius:18px;
+  transform:translateY(2px);
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+  gap:8px;
+  box-shadow:0 2px 12px rgba(0,0,0,.1);
+}
+.searchbar .mag{
+  width:16px; height:16px;
+  position:relative;
+  display:inline-block;
+  flex-shrink:0;
+}
+.searchbar .mag::before{
+  content:"";
+  position:absolute;
+  width:10px; height:10px;
+  border:2px solid #999;
+  border-radius:50%;
+  top:0; left:0;
+}
+.searchbar .mag::after{
+  content:"";
+  position:absolute;
+  width:5px; height:2px;
+  background:#999;
+  transform:rotate(45deg);
+  bottom:1px; right:0;
+}
+.searchbar input{ flex:1; border:none; background:none; outline:none; font-size:14px; color:#333; }
+.searchbar input::placeholder{ color:#9aa4b0; }
+.miniprogram-capsule{
+  display:flex;
+  align-items:center;
+  gap:0;
+  height:36px;
+  width:70px;
+  border-radius:18px;
+  background:rgba(80,80,80,.8);
+  border:1px solid rgba(255,255,255,.15);
+  padding:0 3px;
+  flex-shrink:0;
+}
+.miniprogram-capsule .dots{ flex:1; display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; transition:transform .12s ease; }
+.miniprogram-capsule .dots .dot{ width:4px; height:4px; border-radius:50%; background:#fff; flex-shrink:0; }
+.miniprogram-capsule .divider{ width:1px; height:14px; background:rgba(255,255,255,.35); }
+.miniprogram-capsule .target{ flex:1; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.miniprogram-capsule .dots:active{ transform:scale(.85); }
+.miniprogram-capsule .target:active{ transform:scale(.85); }
+.miniprogram-capsule .target-ring{ width:16px; height:16px; border:2px solid #fff; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.miniprogram-capsule .target-dot{ width:5px; height:5px; background:#fff; border-radius:50%; }
+
+/* 主视觉 banner */
+.hero{
+  width:100%;
+  overflow:hidden;
+  position:relative;
+}
+.hero .hero-fallback{
+  width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,0)),
+    linear-gradient(120deg,#6fa8d0 0%,#88c0e6 55%,#b8dcf5 100%);
+  position:relative;
+}
+.hero .hero-fallback::before{
+  content:""; position:absolute; bottom:0; left:0; right:0; height:55%;
+  background:linear-gradient(180deg,transparent, rgba(60,100,140,.35));
+  clip-path:polygon(0 60%,12% 45%,22% 58%,32% 40%,44% 55%,56% 38%,68% 52%,80% 42%,92% 56%,100% 46%,100% 100%,0 100%);
+}
+.hero .hero-slides{ position:relative; width:100%; }
+.hero .hero-slide{ display:none; }
+.hero .hero-slide.active{ display:block; }
+.hero .hero-slide img{ width:100%; height:auto; display:block; }
+.hero .hero-dots{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:3; }
+.hero .hero-dots .dot{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.5); cursor:pointer; transition:.3s; }
+.hero .hero-dots .dot.active{ width:18px; border-radius:3px; background:rgba(255,255,255,.9); }
+.hero-title{
+  position:absolute; right:20px; top:67%; transform:translateY(calc(-50% - 42px));
+  display:flex; align-items:center; gap:2px; z-index:2;
+}
+.hero-title .vtxt{
+  writing-mode:vertical-rl; font-size:26px; font-weight:800; color:#52B4F7;
+  letter-spacing:3px; text-shadow:0 2px 4px rgba(0,0,0,.3);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  margin-top:41px;
+}
+.hero-title .sub{
+  writing-mode:vertical-rl; font-size:10px; color:#fff;
+  letter-spacing:2px; font-weight:400;
+  background:#52B4F7;
+  padding:2px 1px;
+  border-radius:4px;
+  margin-top:-6px;
+}
+
+/* 白色功能卡容器 */
+.panel{ background:var(--card); margin:-15px 0 0; border-radius:16px 16px 10px 10px; padding:18px 10px 6px; box-shadow:0 4px 14px rgba(60,90,130,.06); position:relative; z-index:5; }
+.quick-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:15px 4px; }
+.quick{ display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; }
+.quick .ic{
+  width:48px; height:48px; border-radius:15px; display:flex; align-items:center; justify-content:center;
+  font-size:30px; overflow:hidden; transition:transform .15s;
+}
+.quick .ic img{ width:100%; height:100%; object-fit:contain; }
+.quick:active .ic{ transform:scale(.92); transition:transform .12s ease; }
+.quick span{ font-size:12px; color:#3a3a3a; }
+
+/* 地图入口 banner */
+.map-entry{
+  margin:20px 5px 10px; height:150px; border-radius:10px; overflow:hidden; position:relative;
+  background:linear-gradient(160deg,#d6ecfb,#eaf5fe);
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .12s ease; cursor:pointer;
+}
+.map-entry:active{ transform:scale(.92); }
+.map-entry img{ width:100%; height:100%; object-fit:cover; }
+.map-entry .me-fallback{ position:absolute; inset:0; display:flex; align-items:flex-start; justify-content:center; padding-top:16px;
+  background:radial-gradient(ellipse at 50% 120%,#bfe3fa,#eaf6ff); }
+.map-entry .tag{
+  padding:8px 26px; border:2px solid #4aa0e0; border-radius:22px; background:rgba(255,255,255,.55);
+  color:#1f6ba8; font-size:19px; font-weight:800; letter-spacing:3px;
+  font-family:"SimHei","黑体","Heiti SC","Microsoft YaHei",sans-serif;
+}
+.map-entry .deco{ position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:40px; opacity:.9; }
+.map-title{ position:absolute; top:7px; left:50%; transform:translateX(-50%); font-size:14px; font-weight:400; color:#fff; z-index:2; text-shadow:0 1px 4px rgba(0,0,0,.5); pointer-events:none; background:url(image/图标-文本框.png) center/contain no-repeat; padding:8px 28px; white-space:nowrap; letter-spacing:1px; }
+
+
+/* 热门推荐 */
+.rec-panel{ background:#fff; border-radius:10px; margin:10px 0 0; padding:0 0 12px; }
+.sec-head{ display:flex; align-items:center; gap:8px; padding:20px 18px 4px; }
+.sec-head .bar{ font-size:20px; }
+.sec-head h2{ font-size:18px; font-weight:600; color:#2b2b2b; position:relative; }
+.sec-head h2::after{ content:""; position:absolute; left:-2px; right:-2px; bottom:2px; height:8px; background:linear-gradient(90deg,#ffd58a,#ffe9c2); z-index:-1; border-radius:4px; }
+.tabs{ display:flex; gap:10px; padding:8px 14px 0; overflow-x:auto; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{ flex:none; padding:6px 12px; border-radius:18px; background:#eef1f6; color:#5a6472; font-size:12px; white-space:nowrap; cursor:pointer; }
+.tab.on{ background:#dfe9f5; color:#2f6ba8; font-weight:600; }
+.masonry{ column-count:2; column-gap:10px; padding:12px 14px; }
+.masonry .mcard{ break-inside:avoid; margin-bottom:10px; }
+.mcard{ border-radius:14px; overflow:hidden; background:#fff; box-shadow:0 3px 12px rgba(60,90,130,.08); cursor:pointer; }
+.mcard .thumb{ width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:linear-gradient(135deg,#cdd8e6,#e6edf5); position:relative; }
+.mcard .thumb .badge{ position:absolute; left:8px; top:8px; background:#ff7a2f; color:#fff; font-size:11px; padding:2px 8px; border-radius:8px; font-weight:600; }
+.mcard .thumb .play{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:38px; height:38px; background:rgba(0,0,0,.4); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; }
+
+/* ============ 通用二级页头部（标题居中，胶囊绝对定位在右上角） ============ */
+.subhead{ height:84px; margin-top:0; padding-top:30px; display:flex; align-items:center; justify-content:center; position:relative; background:#fff; border-radius:0; box-shadow:0 2px 10px rgba(60,90,130,.06); box-sizing:border-box; }
+.subhead .title{ font-size:18px; font-weight:600; color:#222; }
+.subhead .miniprogram-capsule{ position:absolute; right:14px; top:58px; transform:translateY(-50%); }
+/* 二级页返回箭头：位于胶囊组件行最左侧 */
+.subhead .back-arrow{ position:absolute; left:14px; top:58px; transform:translateY(-50%); width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.subhead .back-arrow:active{ transform:translateY(-50%) scale(.82); }
+.subhead .back-arrow::before{ content:""; width:11px; height:11px; border-left:3px solid #333; border-bottom:3px solid #333; transform:rotate(45deg); margin-left:5px; border-radius:1px; }
+
+/* ===== 穿越千年风华 二级页 ===== */
+#page-sub-history{ background:#f4f6fa; }
+.ttf-wrap{ position:relative; padding:12px 11px 22px; }
+/* 顶部右侧工具图标：拍照 / 上传 / 下载 / 分享 */
+.ttf-tools{ display:flex; justify-content:flex-end; gap:12px; margin-bottom:12px; }
+.ttf-tool{ width:38px; height:38px; border-radius:50%; background:#fff; box-shadow:0 3px 10px rgba(60,90,130,.12); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.ttf-tool:active{ transform:scale(.84); }
+.ttf-tool svg{ width:19px; height:19px; stroke:#4a5160; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* 试穿主图 */
+.ttf-stage{ position:relative; width:408px; height:544px; margin:0 auto; border-radius:10px; overflow:hidden; background:#e9edf3; box-shadow:0 8px 24px rgba(60,90,130,.15); }
+.ttf-stage img{ width:100%; height:100%; object-fit:contain; display:block; transition:transform .5s ease, opacity .5s ease, filter .5s ease; }
+.ttf-stage.switching img{ opacity:.35; transform:scale(1.06); filter:blur(2px); }
+/* 试穿标注浮层 */
+.ttf-stage-overlay{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 30px; background:rgba(20,24,32,.42); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); color:#fff; font-size:14px; font-weight:600; line-height:1.7; letter-spacing:1px; opacity:0; pointer-events:none; transition:opacity .35s ease; z-index:5; }
+.ttf-stage-overlay.show{ opacity:1; }
+/* 朝代选择器：圆形头像 + 内部底部标注 */
+.ttf-dynasties{ display:flex; gap:12px; margin:16px 0; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; -ms-overflow-style:none; padding:2px; }
+.ttf-dynasties::-webkit-scrollbar{ display:none; }
+.ttf-dyn{ flex:0 0 auto; cursor:pointer; transition:transform .14s ease; }
+.ttf-dyn:active{ transform:scale(.9); }
+.ttf-dyn-ic{ width:100px; height:100px; border-radius:50%; background:#eef0f3; border:2px solid #fff; box-shadow:0 3px 8px rgba(60,90,130,.12); display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow:hidden; box-sizing:border-box; padding:18px 0 0; transition:all .18s ease; }
+.ttf-dyn-ic img{ width:44px; height:44px; object-fit:contain; }
+.ttf-dyn-label{ margin-top:auto; padding-bottom:13px; font-size:14px; line-height:1; color:#6b7280; white-space:nowrap; }
+.ttf-dyn.on .ttf-dyn-ic{ border-color:var(--orange); background:#fff6ef; box-shadow:0 5px 13px rgba(245,112,26,.30); }
+.ttf-dyn.on .ttf-dyn-label{ color:var(--orange-deep); font-weight:700; }
+/* 底部操作按钮 */
+.ttf-actions{ display:flex; justify-content:center; gap:12px; margin-top:4px; }
+.ttf-btn{ width:180px; height:45px; border-radius:24px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; cursor:pointer; transition:transform .12s ease; }
+.ttf-btn:active{ transform:scale(.96); }
+.ttf-btn.primary{ background:linear-gradient(135deg,#ff9a4d,#f5701a); color:#fff; box-shadow:0 6px 16px rgba(245,112,26,.32); }
+.ttf-btn.ghost{ background:#fff; color:#f5701a; border:1.5px solid #ffd2ac; }
+/* 轻提示 */
+.ttf-toast{ position:absolute; left:50%; bottom:20px; transform:translateX(-50%) translateY(10px); background:rgba(30,34,42,.9); color:#fff; font-size:14px; padding:9px 18px; border-radius:20px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:60; white-space:nowrap; max-width:86%; text-align:center; }
+.ttf-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+/* 上传：示例选择面板 */
+.ttf-upload{ position:absolute; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:80; }
+.ttf-upload.show{ display:flex; }
+.ttf-upload-box{ width:320px; background:#fff; border-radius:16px; padding:18px 16px 20px; box-shadow:0 14px 34px rgba(0,0,0,.28); }
+.ttf-upload-title{ font-size:15px; font-weight:600; color:#333; text-align:center; margin-bottom:16px; }
+.ttf-upload-list{ display:flex; gap:16px; justify-content:center; }
+.ttf-upload-item{ cursor:pointer; text-align:center; transition:transform .12s ease; }
+.ttf-upload-item:active{ transform:scale(.94); }
+.ttf-upload-item img{ width:124px; height:166px; object-fit:cover; border-radius:10px; border:2px solid #eee; display:block; }
+.ttf-upload-item span{ display:block; margin-top:9px; font-size:14px; color:#555; }
+
+/* ============ 平江历史街区地图（二级卡片页，内嵌地图） ============ */
+/* 顶部导航栏保持不变，地图内容以 iframe 复刻在导航栏下、手机外框内部 */
+#page-street-map{ padding-bottom:0; background:#e8e4dc; }
+#page-street-map .street-map-frame{
+  display:block; width:100%;
+  height:848px;   /* 手机屏内高约932px - 顶部导航栏84px */
+  border:0; background:#e8e4dc;
+}
+
+/* ============ 那年朝花今夕拾：历史与现在对比滑块 ============ */
+#page-sub-memory .memory-body{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px; padding:12px 12px; }
+.memory-item{ width:100%; max-width:370px; display:flex; flex-direction:column; align-items:center; }
+/* 组件外部右上角场景描述：蓝色取自首页「掌上平江路」(#52B4F7) */
+.memory-item .scene-label{ margin-bottom:4px; padding:5px 12px; border-radius:8px; color:#fff; background:#52B4F7; font-weight:700; font-size:12px; letter-spacing:1px; white-space:nowrap; box-shadow:0 2px 6px rgba(82,180,247,.35); }
+.memory-compare{ position:relative; width:100%; height:0; padding-bottom:63.885%; overflow:hidden; cursor:ew-resize; user-select:none; touch-action:none; border-radius:8px; background:#e5e5e5; isolation:isolate; box-shadow:0 5px 15px rgba(0,0,0,.12); }
+.memory-compare .layer{ position:absolute; inset:0; }
+.memory-compare .layer img{ width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none; }
+.memory-compare .layer.top{ clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0); }
+.memory-compare .label{ position:absolute; top:10px; z-index:15; padding:5px 8px; border-radius:50px; color:#fff; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); font-weight:700; font-size:10px; white-space:nowrap; pointer-events:none; }
+.memory-compare .label.left{ left:10px; }
+.memory-compare .label.right{ right:10px; }
+.memory-compare .handle{ position:absolute; top:0; bottom:0; width:2px; background:#fff; transform:translateX(-50%); left:var(--pos,50%); z-index:20; pointer-events:none; }
+.memory-compare .handle .grip{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:22px; height:22px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+/* 右下角定位导航图标 */
+.memory-compare .nav-btn{ position:absolute; right:10px; bottom:10px; z-index:25; width:30px; height:30px; border-radius:8px; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.memory-compare .nav-btn:active{ transform:scale(.85); }
+.memory-compare .nav-btn svg{ width:16px; height:16px; display:block; }
+/* 组件内导航提示气泡：点击导航按钮时在本组件中央出现 */
+.memory-compare .nav-toast{ position:absolute; left:50%; top:calc(50% + 110px); transform:translate(-50%,-50%) scale(.9); z-index:30; max-width:82%; padding:8px 14px; border-radius:10px; background:rgba(0,0,0,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font-size:12px; font-weight:600; letter-spacing:.5px; white-space:nowrap; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s ease, transform .2s ease; }
+.memory-compare .nav-toast.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+/* 语音播报图标：位于导航图标左侧 */
+.memory-compare .voice-btn{ position:absolute; right:48px; bottom:10px; z-index:25; width:30px; height:30px; border-radius:8px; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.memory-compare .voice-btn:active{ transform:scale(.85); }
+.memory-compare .voice-btn svg{ width:16px; height:16px; display:block; }
+/* 语音播报提示气泡 */
+.memory-compare .voice-toast{ position:absolute; left:50%; top:calc(50% + 110px); transform:translate(-50%,-50%) scale(.9); z-index:30; max-width:82%; padding:8px 14px; border-radius:10px; background:rgba(0,0,0,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font-size:12px; font-weight:600; letter-spacing:.5px; white-space:nowrap; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s ease, transform .2s ease; }
+.memory-compare .voice-toast.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+
+/* 横屏浮层：进入本页即横屏，浮层内左侧大图组件 + 右侧场景切换 */
+/* 横屏浮层（通用容器）：进入相关卡片即横屏 */
+.fs-layer{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:9999; display:none; background:#fff; overflow:hidden; }
+.fs-layer.show{ display:flex; align-items:center; justify-content:center; }
+/* 横屏舞台：主图居中，标签绝对定位贴左侧边缘 */
+.mem-fs-stage{ position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+/* 左上角返回箭头 */
+.mem-fs-back{ position:absolute; left:calc(2.6% + 15px); top:calc(8% - 10px); z-index:40; width:34px; height:34px; border-radius:50%; background:rgba(0,0,0,.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.mem-fs-back:active{ transform:scale(.85); }
+.mem-fs-back::before{ content:""; width:11px; height:11px; border-left:3px solid #fff; border-bottom:3px solid #fff; transform:rotate(45deg); margin-left:5px; border-radius:1px; }
+/* 主显示组件：以宽度控制高度(padding技巧)，横屏内自适应 */
+#memFsLayer .memory-compare{ width:60.13%; height:0; padding-bottom:38.41%; max-width:none; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.45); flex:0 0 auto; }
+#memFsLayer .memory-compare .label{ font-size:12px; }
+/* 趣味寻宝游戏：景点位置地图，内容高 406px、上下各留空 12px（舞台设计高 430px），按 1755:960 等比缩放居中 */
+#gameFsLayer .game-map-wrap{ position:relative; height:94.419%; aspect-ratio:1755 / 960; max-width:100%; border-radius:10px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.45); flex:0 0 auto; }
+#gameFsLayer .game-map-bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; user-select:none; -webkit-user-drag:none; }
+/* 九张可点击景点小图：交互复刻首页图标按压回弹 */
+#gameFsLayer .game-spot{ position:absolute; cursor:pointer; transition:transform .15s ease; transform-origin:center center; -webkit-user-drag:none; }
+#gameFsLayer .game-spot:active{ transform:scale(.9); }
+#gameFsLayer .game-spot img{ display:block; width:100%; -webkit-user-drag:none; }
+/* 景点右下角金币插图：固定高 20px，宽度等比自适应（选择器需高于 .game-spot img 的 width:100%）*/
+#gameFsLayer .game-spot img.game-coin{ position:absolute; right:-6%; bottom:-6%; height:20px; width:auto; z-index:2; pointer-events:none; -webkit-user-drag:none; }
+/* 0.4 与 0.5 之间的定位标记：图片 + 底部向外扩散的圆环 */
+#gameFsLayer .game-marker{ position:absolute; transform:translate(-50%,-50%); z-index:3; pointer-events:none; line-height:0; }
+#gameFsLayer .game-marker .marker-img{ position:relative; display:block; height:55px; width:auto; top:10px; left:10px; z-index:2; -webkit-user-drag:none; }
+/* 圆环：以标记底盘中心为圆心，由小到大扩散并淡出 */
+#gameFsLayer .game-marker .marker-ripple{
+  position:absolute; left:calc(50% + 10px); bottom:calc(14% - 20px); width:122.88%; height:0; padding-bottom:65.28%;
+  transform:translate(-50%,50%); border-radius:50%;
+  border:3px solid rgba(255,45,45,.9);
+  box-shadow:0 0 10px rgba(255,30,30,.6);
+  opacity:0; z-index:1;
+  animation:markerRipple 2.4s ease-out infinite;
+}
+#gameFsLayer .game-marker .marker-ripple:nth-child(2){ animation-delay:.8s; }
+#gameFsLayer .game-marker .marker-ripple:nth-child(3){ animation-delay:1.6s; }
+@keyframes markerRipple{
+  0%   { transform:translate(-50%,50%) scale(.15); opacity:.9; }
+  70%  { opacity:.35; }
+  100% { transform:translate(-50%,50%) scale(1.4); opacity:0; }
+}
+/* 景点标注：白色文字，圆角矩形底，字高 10px，置于小图下方居中 */
+#gameFsLayer .game-spot-label{ position:absolute; left:50%; top:100%; transform:translateX(-50%); margin-top:4px; padding:3px 8px; border-radius:8px; background:rgba(0,0,0,.55); color:#fff; font-size:10px; line-height:1; white-space:nowrap; pointer-events:none; }
+/* 个别标注微调：在下方居中基础上水平平移 */
+#gameFsLayer .game-spot.lbl-shift-r .game-spot-label{ transform:translateX(-50%) translateX(10px); }   /* 0.1 向右 10px */
+#gameFsLayer .game-spot.lbl-shift-l .game-spot-label{ transform:translateX(-50%) translateX(-5px); }  /* 0.7 向左 5px */
+/* 右上角竖排工具栏：选择路线 / 我的背包 / 收集进度（仅显示图标） */
+#gameFsLayer .game-tools{ position:absolute; right:calc(2.6% + 15px); top:calc(8% - 10px); z-index:41; display:flex; flex-direction:column; gap:10px; align-items:flex-end; }
+#gameFsLayer .game-tool{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; cursor:pointer; transition:transform .12s ease, background .2s; }
+#gameFsLayer .game-tool:active{ transform:scale(.85); }
+#gameFsLayer .game-tool.is-active{ background:#52B4F7; box-shadow:0 4px 14px rgba(82,180,247,.5); }
+#gameFsLayer .game-tool span{ display:none; }   /* 外部不显示文字，仅显示图标 */
+#gameFsLayer .game-tool svg{ width:18px; height:18px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
+/* 工具弹出面板：三种工具统一宽度 */
+#gameFsLayer .game-tool-panel{ position:absolute; right:calc(2.6% + 12px); top:calc(8% + 130px); z-index:42; width:160px; box-sizing:border-box; background:rgba(255,255,255,.97); border-radius:14px; box-shadow:0 12px 34px rgba(0,0,0,.3); padding:8px; display:none; }
+#gameFsLayer .game-tool-panel.show{ display:block; animation:gtPanelIn .18s ease; }
+@keyframes gtPanelIn{ from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:translateY(0);} }
+#gameFsLayer .gt-panel-title{ font-size:12px; font-weight:700; color:#333; padding:2px 8px 8px; }
+#gameFsLayer .gt-opt{ padding:9px 12px; border-radius:10px; font-size:13px; color:#333; cursor:pointer; display:flex; align-items:center; gap:8px; transition:background .15s, transform .12s; }
+#gameFsLayer .gt-opt:active{ transform:scale(.97); }
+#gameFsLayer .gt-opt.is-active{ background:#52B4F7; color:#fff; }
+#gameFsLayer .gt-opt .gt-dot{ width:8px; height:8px; border-radius:50%; background:#52B4F7; flex:0 0 auto; }
+#gameFsLayer .gt-opt.is-active .gt-dot{ background:#fff; }
+/* 我的背包：金币格子 */
+/* 我的背包：金币逐行显示（图标 + 全称） */
+#gameFsLayer .gt-bag{ display:flex; flex-direction:column; gap:6px; padding:2px 4px 4px; }
+#gameFsLayer .gt-bag-item{ display:flex; flex-direction:row; align-items:center; gap:8px; }
+#gameFsLayer .gt-bag-item img{ width:22px; height:22px; object-fit:contain; flex:0 0 auto; }
+#gameFsLayer .gt-bag-item span{ font-size:12px; color:#555; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#gameFsLayer .gt-bag-tip{ font-size:11px; color:#999; text-align:center; padding:6px 4px 2px; }
+/* 收集进度：进度条 */
+#gameFsLayer .gt-progress{ padding:2px 8px 6px; }
+#gameFsLayer .gt-progress-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; }
+#gameFsLayer .gt-progress-head .gt-frac{ font-size:15px; font-weight:800; color:#52B4F7; }
+#gameFsLayer .gt-progress-head .gt-frac small{ font-size:11px; font-weight:600; color:#9aa4b0; }
+#gameFsLayer .gt-progress-head .gt-pct{ font-size:11px; font-weight:600; color:#9aa4b0; }
+#gameFsLayer .gt-bar{ height:8px; border-radius:6px; background:#e8edf3; overflow:hidden; }
+#gameFsLayer .gt-bar-fill{ height:100%; width:0; border-radius:6px; background:linear-gradient(90deg,#52B4F7,#2f8fe0); transition:width .6s cubic-bezier(.22,1,.36,1); }
+/* 顶部提示标注 */
+#gameFsLayer .game-notice{ position:absolute; left:50%; top:calc(8% - 4px); transform:translate(-50%,-8px); z-index:60; padding:8px 20px; border-radius:20px; background:rgba(0,0,0,.72); color:#fff; font-size:13px; font-weight:600; letter-spacing:1px; opacity:0; pointer-events:none; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.3); transition:opacity .25s ease, transform .25s ease; }
+#gameFsLayer .game-notice.show{ opacity:1; transform:translate(-50%,0); }
+/* 左侧场景切换圆角矩形：贴左侧边缘，纵向可滚动查看 */
+.mem-scene-tabs{ position:absolute; left:2.6%; top:18%; bottom:5%; z-index:35; display:flex; flex-direction:column; gap:12px; overflow-y:auto; padding:2px; scrollbar-width:none; -ms-overflow-style:none; }
+.mem-scene-tabs::-webkit-scrollbar{ display:none; }
+.mem-scene-tabs .stab{ flex:0 0 auto; padding:11px 16px; border-radius:12px; background:#eef1f6; color:#333; font-size:14px; font-weight:700; letter-spacing:1px; white-space:nowrap; text-align:center; cursor:pointer; box-shadow:0 2px 8px rgba(60,90,130,.12); transition:background .2s, color .2s, box-shadow .2s, transform .12s; }
+.mem-scene-tabs .stab.is-active{ background:#52B4F7; color:#fff; box-shadow:0 4px 14px rgba(82,180,247,.5); }
+.mem-scene-tabs .stab:active{ transform:scale(.94); }
+/* 不可点击的展示型标签 */
+.mem-scene-tabs .stab.disabled{ background:#f4f6f9; color:#9aa4b0; box-shadow:none; cursor:default; }
+.mem-scene-tabs .stab.disabled:active{ transform:none; }
+/* 主图右侧标注：随切换的组件更新介绍文字 */
+.mem-note{ position:absolute; right:calc(2.4% - 5px); top:50%; transform:translateY(-50%); z-index:35; width:17%; max-height:76%; overflow-y:auto; color:#555; font-size:12px; line-height:1.65; text-align:justify; scrollbar-width:none; -ms-overflow-style:none; }
+.mem-note::-webkit-scrollbar{ display:none; }
+
+#page-sub-memory .memory-tabs{ display:none; }
+/* 竖屏占位提示（进入后立即被横屏浮层覆盖） */
+.memory-portrait-hint{ padding:60px 0; color:#9aa4b0; font-size:13px; text-align:center; }
+
+/* ============ 游客服务 ============ */
+#page-service{ background:#eef1f6; }
+.svc-block{ background:#fff; margin:12px; border-radius:10px; padding:18px 10px 20px; box-shadow:0 3px 12px rgba(60,90,130,.05); }
+.svc-block h3{ font-size:16px; font-weight:600; color:#222; padding:0 8px 16px; }
+.svc-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:20px 4px; }
+.svc-item{ display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; }
+.svc-item .sic{ width:48px; height:48px; display:flex; align-items:center; justify-content:center; font-size:26px; overflow:hidden; }
+.svc-item .sic img{ width:100%; height:100%; object-fit:cover; }
+.svc-item span{ font-size:12px; color:#3a3a3a; }
+
+
+/* ============ 我的 ============ */
+#page-profile{ background:linear-gradient(180deg,#dcebfa,#eef1f6 40%); font-family:"SimHei","黑体","Heiti SC",sans-serif; }
+.prof-hero{ position:relative; overflow:hidden; }
+.prof-hero .prof-bg{ width:100%; display:block; }
+
+.prof-user{ display:flex; align-items:center; gap:16px; position:absolute; top:12px; left:20px; z-index:2; }
+.prof-user .pavatar{ width:48px; height:48px; border-radius:50%; background:#e2e6ec; display:flex; align-items:center; justify-content:center; font-size:34px; color:#b6bcc6; overflow:hidden; }
+.prof-user .pavatar img{ width:100%; height:100%; object-fit:cover; }
+.prof-user .pname{ font-size:18px; font-weight:800; color:#2a4a68; }
+.prof-user .pdesc{ font-size:12px; color:#5a7590; margin-top:4px; }
+.card{ background:#fff; margin:12px; border-radius:10px; padding:15px; box-shadow:0 3px 12px rgba(60,90,130,.06); }
+.card-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.card-head .ct{ font-size:16px; font-weight:700; color:#222; }
+.card-head .more{ font-size:12px; color:#9aa4b0; }
+.order-grid{ display:grid; grid-template-columns:repeat(4,1fr); }
+.order-item{ display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; }
+.order-item .oic{ width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#ff9a3c,#ff7a1e); display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff; transition:transform .12s ease; }
+.order-item span{ font-size:12px; color:#444; }
+.order-item:active .oic{ transform:scale(.85); }
+.benefit{ display:flex; align-items:center; gap:14px; cursor:pointer; }
+.benefit .bic{ width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#ff8a5c,#f5502a); display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff; transition:transform .12s ease; }
+.benefit .binfo{ flex:1; }
+.benefit .bt{ font-size:16px; font-weight:700; color:#222; }
+.benefit .bs{ font-size:12px; color:#9aa4b0; margin-top:3px; }
+.benefit .bbtn{ color:#f5502a; background:#fdeee8; border-radius:10px; padding:6px 18px; font-size:14px; font-weight:600; transition:transform .12s ease; }
+.benefit:active .bbtn{ transform:scale(.85); }
+.menu-list .mrow{ display:flex; align-items:center; gap:14px; padding:15px 2px; border-bottom:1px solid #f2f3f5; cursor:pointer; }
+.menu-list .mrow:last-child{ border-bottom:none; }
+.menu-list .mrow .mi{ width:26px; height:26px; display:flex; align-items:center; justify-content:center; transition:transform .12s ease; }
+.menu-list .mrow .mt{ flex:1; font-size:16px; color:#333; line-height:1; }
+.menu-list .mrow .ma{ color:#c4c9d2; font-size:18px; line-height:1; display:flex; align-items:center; }
+.menu-list .mrow:active .mi{ transform:scale(.85); }
+
+/* ============ 数智平江 ============ */
+#page-map{ background:#eef1f6; }
+.smart-cards{ padding:12px; display:flex; flex-direction:column; gap:12px; }
+.smart-card{
+  position:relative;
+  background:#fff; border-radius:10px; overflow:hidden;
+  box-shadow:0 3px 12px rgba(60,90,130,.06);
+  cursor:pointer; transition:transform .12s ease;
+}
+.smart-card:active{ transform:scale(.97); }
+.smart-card img{ width:100%; height:auto; display:block; }
+/* 卡片右上角注释图标 */
+.smart-card .note-btn{ position:absolute; right:10px; top:10px; z-index:5; width:30px; height:30px; border-radius:8px; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }
+.smart-card .note-btn:active{ transform:scale(.85); }
+.smart-card .note-btn svg{ width:16px; height:16px; display:block; }
+/* 点击注释图标后出现的标注文字气泡 */
+.smart-card .note-tip{ position:absolute; right:10px; top:46px; z-index:6; max-width:72%; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.78); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font-size:12px; line-height:1.5; text-align:left; pointer-events:none; opacity:0; transform:translateY(-6px); transition:opacity .2s ease, transform .2s ease; }
+.smart-card .note-tip.show{ opacity:1; transform:translateY(0); }
+
+/* ============ 底部导航 ============ */
+.tabbar{
+  position:absolute;
+  left:4.772%;
+  bottom:2.058%;    /* 60/2915 下框 */
+  width:430px;
+  height:60px;
+  background:#fff;
+  border-radius:0 0 57px 57px;   /* 与屏幕区底部圆角匹配 */
+  display:flex;
+  padding:4px 0 4px;
+  box-shadow:0 -2px 16px rgba(60,90,130,.08);
+  z-index:1;
+}
+.tabbar .tb{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; color:#9aa4b0; padding-top:4px; }
+.tabbar .tb .tbi{ font-size:24px; line-height:1; }
+.tabbar .tb .tbi img{ width:28px; height:28px; object-fit:contain; }
+.tabbar .tb span{ font-size:12px; }
+.tabbar .tb.on{ color:var(--primary); }
+
+/* 图标降级：emoji底层 + 图片覆盖层 */
+.ic,.sic{ position:relative; }
+.emoji-base{ line-height:1; }
+.ic-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:inherit; }
+.sic .ic-img{ border-radius:50%; object-fit:cover; }
+
+/* Toast */
+.toast{ position:absolute; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:rgba(0,0,0,.8); color:#fff; padding:10px 20px; border-radius:22px; font-size:14px; opacity:0; transition:.25s; z-index:99; pointer-events:none; }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="device">
+  <img class="device-frame" src="手机外框.png" alt="手机外框">
+  <div class="phone" id="phone">
+
+<!-- ================= 首页 ================= -->
+<section class="page active" id="page-home">
+  <div class="home-top">
+    <div class="statusbar">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+    <div class="hero">
+      <div class="hero-slides">
+        <div class="hero-slide active">
+          <img src="image/大图-2.png" alt="平江路">
+        </div>
+        <div class="hero-slide">
+          <img src="image/大图-3.png" alt="平江路">
+        </div>
+        <div class="hero-slide">
+          <img src="image/大图-1.png" alt="平江路">
+        </div>
+      </div>
+      <div class="hero-dots">
+        <span class="dot active" data-index="0"></span>
+        <span class="dot" data-index="1"></span>
+        <span class="dot" data-index="2"></span>
+      </div>
+      <div class="hero-title">
+        <div class="sub">更多精彩尽在其中</div>
+        <div class="vtxt">掌上平江路</div>
+      </div>
+    </div>
+    <div class="home-header">
+      <div class="header-top">
+        <div class="loc">
+          <div class="city">苏州</div>
+          <div class="weather">☁️ 29~35℃</div>
+        </div>
+        <div class="header-main">
+          <div class="searchbar">
+            <span class="mag"></span>
+            <input placeholder="搜索景区、酒店、美食">
+          </div>
+          <div class="miniprogram-capsule">
+            <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+            <span class="divider"></span>
+            <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="quick-grid" id="quickGrid"></div>
+    <div class="map-entry" onclick="openStreetMap()">
+      <div class="map-title">平江历史街区地图</div>
+      <img src="image/大图-map-entry.jpg" alt="地图入口" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+      <div class="me-fallback" style="display:none;">
+        <div class="tag">平江全域地图入口</div>
+        <div class="deco">🏯 🌉 ⛵ 🏮</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rec-panel">
+    <div class="sec-head"><span class="bar">🏛️</span><h2>热门推荐</h2></div>
+    <div class="tabs" id="recTabs"></div>
+    <div id="recContent"></div>
+  </div>
+</section>
+
+<!-- ================= 游客服务 ================= -->
+<section class="page" id="page-service">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="title">游客服务</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <div id="serviceBlocks"></div>
+
+</section>
+
+<!-- ================= 二级界面：平江历史街区地图 ================= -->
+<section class="page" id="page-street-map">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="back-arrow" onclick="backToHome()"></span>
+    <span class="title">平江历史街区地图</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <!-- 附件-地图（复刻自 0728地图 项目），内容位于顶部导航栏下、手机外框内部 -->
+  <iframe class="street-map-frame" src="附件-地图.html" title="平江历史街区地图" loading="lazy"></iframe>
+</section>
+
+<!-- ================= 地图 ================= -->
+<section class="page" id="page-map">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="title">数智平江</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <div class="smart-cards">
+    <div class="smart-card" onclick="openSubPage('sub-game')">
+      <img src="image/大图-01.png" alt="">
+      <div class="note-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <div class="note-tip">寻找历史和现代元素的结合点，通过游戏叙事串联主推旅游路线，激发街巷活力。</div>
+    </div>
+    <div class="smart-card" onclick="openSubPage('sub-memory')">
+      <img src="image/大图-02.png" alt="">
+      <div class="note-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <div class="note-tip">游客可以拖动滑条穿梭时空，回到多年以前的平江路，打造沉浸式环境体验。</div>
+    </div>
+    <div class="smart-card" onclick="openSubPage('sub-history')">
+      <img src="image/大图-03.png" alt="">
+      <div class="note-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <div class="note-tip">多朝代古装虚拟试穿，多款精美汉服跃然眼前，留下最满意的影像。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 二级页面1：趣味寻宝游戏 ================= -->
+<section class="page" id="page-sub-game">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="back-arrow" onclick="backToMap()"></span>
+    <span class="title">趣味寻宝游戏</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <!-- 内容区域暂时为空 -->
+</section>
+
+<!-- ================= 二级页面2：那年朝花今夕拾 ================= -->
+<section class="page" id="page-sub-memory">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="back-arrow" onclick="backToMap()"></span>
+    <span class="title">那年朝花今夕拾</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <!-- 本页进入即横屏，古今切换内容在横屏浮层 #memFsLayer 中呈现 -->
+  <div class="memory-body">
+    <div class="memory-portrait-hint">正在进入横屏体验…</div>
+  </div>
+</section>
+<section class="page" id="page-sub-history">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="back-arrow" onclick="backToMap()"></span>
+    <span class="title">穿越千年风华</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <div class="ttf-wrap">
+    <!-- 顶部右侧工具图标：拍照 / 上传照片 / 下载 / 分享 -->
+    <div class="ttf-tools">
+      <div class="ttf-tool" onclick="ttfToast('相机已开启')">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </div>
+      <div class="ttf-tool" onclick="ttfOpenUpload()">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="ttf-tool" onclick="ttfToast('已保存到相册')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <div class="ttf-tool" onclick="ttfToast('分享给好友')">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </div>
+    </div>
+
+    <!-- 试穿主图 -->
+    <div class="ttf-stage">
+      <img id="ttfPhoto" src="image/照片1.png" alt="试穿效果">
+      <div id="ttfOverlay" class="ttf-stage-overlay"></div>
+      <div id="ttfToast" class="ttf-toast"></div>
+    </div>
+
+    <!-- 朝代选择：汉 魏晋 唐 宋 明 清 -->
+    <div class="ttf-dynasties">
+      <div class="ttf-dyn" onclick="ttfPick(this,'汉')"><span class="ttf-dyn-ic"><img src="image/汉.png" alt=""><span class="ttf-dyn-label">汉制</span></span></div>
+      <div class="ttf-dyn" onclick="ttfPick(this,'魏晋')"><span class="ttf-dyn-ic"><img src="image/魏晋.png" alt=""><span class="ttf-dyn-label">魏晋制</span></span></div>
+      <div class="ttf-dyn" onclick="ttfPick(this,'唐')"><span class="ttf-dyn-ic"><img src="image/唐.png" alt=""><span class="ttf-dyn-label">唐制</span></span></div>
+      <div class="ttf-dyn" onclick="ttfPick(this,'宋')"><span class="ttf-dyn-ic"><img src="image/宋.png" alt=""><span class="ttf-dyn-label">宋制</span></span></div>
+      <div class="ttf-dyn" onclick="ttfPick(this,'明')"><span class="ttf-dyn-ic"><img src="image/明.png" alt=""><span class="ttf-dyn-label">明制</span></span></div>
+      <div class="ttf-dyn" onclick="ttfPick(this,'清')"><span class="ttf-dyn-ic"><img src="image/清.png" alt=""><span class="ttf-dyn-label">清制</span></span></div>
+    </div>
+
+    <!-- 底部操作 -->
+    <div class="ttf-actions">
+      <div class="ttf-btn primary" onclick="ttfTryOn()">一键试穿</div>
+      <div class="ttf-btn ghost" onclick="ttfFeatureBtn()">服饰特征</div>
+    </div>
+
+    <!-- 上传照片：示例选择面板 -->
+    <div id="ttfUpload" class="ttf-upload" onclick="if(event.target===this)this.classList.remove('show')">
+      <div class="ttf-upload-box">
+        <div class="ttf-upload-title">选择要上传的照片</div>
+        <div class="ttf-upload-list">
+          <div class="ttf-upload-item" onclick="ttfChooseSet(1)">
+            <img src="image/照片1.png" alt="">
+            <span>示例1</span>
+          </div>
+          <div class="ttf-upload-item" onclick="ttfChooseSet(2)">
+            <img src="image/照片2.png" alt="">
+            <span>示例2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 我的 ================= -->
+<section class="page" id="page-profile">
+  <div class="statusbar" style="color:#333;">
+      <span class="time"></span>
+      <span class="sys-icons">
+        <span><img src="image/图标-11-2.png" style="height:13px;vertical-align:middle;"></span>
+        <span><img src="image/图标-22 -2.png" style="height:20px;vertical-align:middle;"></span>
+        <span><img src="image/图标-33-2.png" style="height:20px;vertical-align:middle;"></span>
+      </span>
+    </div>
+  <div class="subhead">
+    <span class="title">我的</span>
+    <div class="miniprogram-capsule">
+      <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+      <span class="divider"></span>
+      <span class="target"><span class="target-ring"><span class="target-dot"></span></span></span>
+    </div>
+  </div>
+  <div class="prof-hero">
+    <img class="prof-bg" src="image/大图-背景.png" alt="">
+    <div class="prof-user">
+      <div class="pavatar"><img src="image/图标-00.png" alt="头像" onerror="this.style.display='none';this.parentElement.innerHTML='👤';"></div>
+      <div>
+        <div class="pname">微信用户</div>
+        <div class="pdesc">平江路欢迎您</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="ct">订单管理</span><span class="more">查看更多 ›</span></div>
+    <div class="order-grid">
+      <div class="order-item"><div class="oic"><img src="image/图标-01.png" alt="待付款" style="width:100%;height:100%;object-fit:contain;"></div><span>待付款</span></div>
+      <div class="order-item"><div class="oic"><img src="image/图标-02.png" alt="待使用" style="width:100%;height:100%;object-fit:contain;"></div><span>待使用</span></div>
+      <div class="order-item"><div class="oic"><img src="image/图标-03.png" alt="待发货" style="width:100%;height:100%;object-fit:contain;"></div><span>待发货</span></div>
+      <div class="order-item"><div class="oic"><img src="image/图标-04.png" alt="待收货" style="width:100%;height:100%;object-fit:contain;"></div><span>待收货</span></div>
+    </div>
+  </div>
+  <div class="card benefit">
+    <div class="bic"><img src="image/图标-05.png" alt="优惠权益" style="width:100%;height:100%;object-fit:contain;"></div>
+    <div class="binfo"><div class="bt">优惠权益订单</div><div class="bs">查看已领取的优惠及权益</div></div>
+    <div class="bbtn">查看</div>
+  </div>
+  <div class="card menu-list">
+    <div class="mrow"><span class="mi"><img src="image/图标-06.png" alt="我的评价" style="width:26px;height:26px;object-fit:contain;"></span><span class="mt">我的评价</span><span class="ma">›</span></div>
+    <div class="mrow"><span class="mi"><img src="image/图标-07.png" alt="我的收藏" style="width:26px;height:26px;object-fit:contain;"></span><span class="mt">我的收藏</span><span class="ma">›</span></div>
+    <div class="mrow"><span class="mi"><img src="image/图标-08.png" alt="旅游投诉" style="width:26px;height:26px;object-fit:contain;"></span><span class="mt">旅游投诉</span><span class="ma">›</span></div>
+    <div class="mrow"><span class="mi"><img src="image/图标-09.png" alt="关于掌上平江路" style="width:26px;height:26px;object-fit:contain;"></span><span class="mt">关于"掌上平江路"</span><span class="ma">›</span></div>
+  </div>
+
+</section>
+
+</div>
+
+<!-- 底部导航 -->
+<nav class="tabbar" id="tabbar">
+  <div class="tb on" data-page="home" data-icon="1">
+    <span class="tbi"><img src="image/图标-1-1.png" alt="首页"></span>
+    <span>首页</span>
+  </div>
+  <div class="tb" data-page="service" data-icon="2">
+    <span class="tbi"><img src="image/图标-2-2.png" alt="游客服务"></span>
+    <span>游客服务</span>
+  </div>
+  <div class="tb" data-page="map" data-icon="3">
+    <span class="tbi"><img src="image/图标-3-2.png" alt="数智平江"></span>
+    <span>数智平江</span>
+  </div>
+  <div class="tb" data-page="profile" data-icon="4">
+    <span class="tbi"><img src="image/图标-4-2.png" alt="我的"></span>
+    <span>我的</span>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<!-- 横屏全屏浮层容器：进入全屏时把古今切换组件移入此处 -->
+<div id="memFsLayer" class="fs-layer">
+  <div class="mem-fs-stage">
+    <!-- 左上角返回箭头：退出横屏并回到数智平江 -->
+    <div class="mem-fs-back" onclick="backToMap()"></div>
+    <!-- 主显示：单个古今切换组件 -->
+    <div class="compare memory-compare" id="memFsCompare" style="--pos:50%">
+      <div class="layer">
+        <img id="memFsAfter" src="image/大图-01-2.png" alt="回到实景" draggable="false">
+      </div>
+      <div class="layer top">
+        <img id="memFsBefore" src="image/大图-01-1.png" alt="历史重现" draggable="false">
+      </div>
+      <div class="label left">历史重现</div>
+      <div class="label right">回到实景</div>
+      <div class="handle">
+        <div class="grip">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l-5-5 5-5M15 17l5-5-5-5"/></svg>
+        </div>
+      </div>
+      <div class="voice-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </div>
+      <div class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </div>
+      <div class="nav-toast">正在为您规划导航路线…</div>
+      <div class="voice-toast">正在为您语音播报…</div>
+    </div>
+    <!-- 主图右侧标注：随场景切换更新 -->
+    <div class="mem-note" id="memNote"></div>
+    <!-- 左侧场景切换：点击圆角矩形切换对应组件 -->
+    <div class="mem-scene-tabs" id="memSceneTabs">
+      <div class="stab is-active" data-before="image/大图-01-1.png" data-after="image/大图-01-2.png" data-note="苏州状元博物馆原址是苏州状元宰相潘世恩故居，已有二百多年的历史，为古凤池园的一部分。状元博物馆主要介绍了以潘世恩为代表的整个独具特色的姑苏状元群体，展出了与苏州状元文化相关的珍贵文物。">状元博物馆</div>
+      <div class="stab" data-before="image/大图-02-1.png" data-after="image/大图-02-2.png" data-note="郭绍虞，名希汾，生于江苏苏州，是我国著名的教育家、古典文学家、语言学家、书法家、复旦大学教授、中国科学院学部委员、中共党员，民盟成员。其故居即今大新桥巷13号。故居为一路五进晚清建筑，平面略呈曲尺形。">郭绍虞故居</div>
+      <div class="stab" data-before="image/大图-03-1.png" data-after="image/大图-03-2.png" data-note="平江路丁宅民国时期主人叫丁春之，是苏州早期民族资本家之一。这座百年老宅在曾被严重破坏，后在平江路边易地重生。移建后的丁宅在保证建筑“原汁原味”的前提下，整体移建至大儒巷54号，融入到平江历史街区的大环境中。">丁宅</div>
+      <div class="stab disabled">董氏义庄</div>
+      <div class="stab disabled">昆曲博物馆</div>
+      <div class="stab disabled">通利桥</div>
+      <div class="stab disabled">顾颉刚故居</div>
+      <div class="stab disabled">寿安桥</div>
+    </div>
+  </div>
+</div>
+
+<!-- 横屏浮层：趣味寻宝游戏（景点位置地图） -->
+<div id="gameFsLayer" class="fs-layer">
+  <div class="mem-fs-stage">
+    <div class="mem-fs-back" onclick="backToMap()"></div>
+    <!-- 寻宝地图容器：高度贴合舞台，按 1755:960 比例缩放，居中显示 -->
+    <div class="game-map-wrap">
+      <img class="game-map-bg" src="image/大地图.jpg" alt="平江路景点地图">
+
+      <!-- 九张可点击景点小图 + 标注，位置按原 SVG 变换精确放置（viewBox 1755x960）-->
+      <div class="game-spot lbl-shift-r" style="left:0.043%;  top:32.969%; width:10.513%;"><img src="image/0.1.png" alt="景点1"><img class="game-coin" src="image/金币.png" alt=""><span class="game-spot-label">起点-状元博物馆</span></div>
+      <div class="game-spot" style="left:13.205%; top:53.047%; width:8.333%;"><img src="image/0.2.png" alt="景点2"><img class="game-coin" src="image/金币.png" alt=""><span class="game-spot-label">吴宅门厅陈设处</span></div>
+      <div class="game-spot" style="left:20.855%; top:78.047%; width:10.043%;"><img src="image/0.3.png" alt="景点3"><img class="game-coin" src="image/金币.png" alt=""><span class="game-spot-label">寿安桥桥身处</span></div>
+      <div class="game-spot" style="left:35.684%; top:51.094%; width:9.872%;"><img src="image/0.4.png" alt="景点4"><img class="game-coin" src="image/金币.png" alt=""><span class="game-spot-label">评弹馆入口牌匾处</span></div>
+      <!-- 0.4 与 0.5 之间的定位标记：底部圆环由中心向外扩散 -->
+      <div class="game-marker" style="left:42.372%; top:36.954%;">
+        <span class="marker-ripple"></span>
+        <span class="marker-ripple"></span>
+        <span class="marker-ripple"></span>
+        <img class="marker-img" src="image/位置.png" alt="定位">
+      </div>
+      <div class="game-spot" style="left:49.060%; top:22.813%; width:8.291%;"><img src="image/0.5.png" alt="景点5"><img class="game-coin" src="image/金币 - 副本.png" alt=""><span class="game-spot-label">陈宅入口牌匾处</span></div>
+      <div class="game-spot" style="left:67.650%; top:58.594%; width:8.120%;"><img src="image/0.6.png" alt="景点6"><img class="game-coin" src="image/金币 - 副本.png" alt=""><span class="game-spot-label">郭绍虞故居牌匾处</span></div>
+      <div class="game-spot lbl-shift-l" style="left:89.829%; top:71.484%; width:9.957%;"><img src="image/0.7.png" alt="景点7"><img class="game-coin" src="image/金币 - 副本.png" alt=""><span class="game-spot-label">耦园月洞门处</span></div>
+      <div class="game-spot" style="left:79.402%; top:32.969%; width:11.239%;"><img src="image/0.8.png" alt="景点8"><img class="game-coin" src="image/金币 - 副本.png" alt=""><span class="game-spot-label">长物屋门厅桌椅处</span></div>
+      <div class="game-spot" style="left:78.889%; top:2.656%;  width:11.752%;"><img src="image/9.png"   alt="景点9"><img class="game-coin" src="image/金币 - 副本.png" alt=""><span class="game-spot-label">终点-手摇船</span></div>
+    </div>
+
+    <!-- 右上角竖排工具：选择路线 / 我的背包 / 收集进度 -->
+    <div class="game-tools">
+      <div class="game-tool" id="gtRoute" onclick="gameToggleTool('route', this)">
+        <svg viewBox="0 0 24 24"><polygon points="9 20 3 22 3 6 9 4 15 6 21 4 21 18 15 20 9 18"/><line x1="9" y1="4" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="20"/></svg>
+        <span>选择路线</span>
+      </div>
+      <div class="game-tool" id="gtBag" onclick="gameToggleTool('bag', this)">
+        <svg viewBox="0 0 24 24"><path d="M6 2l2.5 4M18 2l-2.5 4"/><rect x="4" y="6" width="16" height="15" rx="3"/><path d="M9 11a3 3 0 0 0 6 0"/></svg>
+        <span>我的背包</span>
+      </div>
+      <div class="game-tool" id="gtProgress" onclick="gameToggleTool('progress', this)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>收集进度</span>
+      </div>
+    </div>
+
+    <!-- 工具弹出面板 -->
+    <div class="game-tool-panel" id="gameToolPanel"></div>
+
+    <!-- 顶部提示标注 -->
+    <div class="game-notice" id="gameNotice"></div>
+  </div>
+</div>
+
+<!-- 横屏浮层：穿越千年风华（暂仅返回键） -->
+<div id="historyFsLayer" class="fs-layer">
+  <div class="mem-fs-stage">
+    <div class="mem-fs-back" onclick="backToMap()"></div>
+  </div>
+</div>
+
+<script>
+// 图标资产：直接使用本地PNG图片
+function iconHTML(imgPath){
+  return `<img src="${imgPath}" alt="" onerror="this.style.display='none';">`;
+}
+
+// 首页快捷入口（两行10个）—— 使用本地图标图片
+const quicks = [
+  {img:'image/图标-1.png', t:'吃'},
+  {img:'image/图标-2.png', t:'玩'},
+  {img:'image/图标-3.png', t:'购'},
+  {img:'image/图标-4.png', t:'住'},
+  {img:'image/图标-5.png', t:'景点'},
+  {img:'image/图标-6.png', t:'VR'},
+  {img:'image/图标-7.png', t:'热门攻略'},
+  {img:'image/图标-8.png', t:'精选好物'},
+  {img:'image/图标-9.png', t:'走进平江'},
+  {img:'image/图标-10.png', t:'游客服务'},
+];
+document.getElementById('quickGrid').innerHTML = quicks.map(q=>
+  `<div class="quick" onclick="quickTap(this, '${q.t}')"><div class="ic">${iconHTML(q.img)}</div><span>${q.t}</span></div>`
+).join('');
+
+// 热门推荐标签
+const recTabs = ['博物馆','美食','网红打卡','住宿','购物','休闲娱乐'];
+document.getElementById('recTabs').innerHTML = recTabs.map((t,i)=>
+  `<div class="tab ${i===0?'on':''}" onclick="switchTab(this,'${t}')">${t}</div>`
+).join('');
+
+// 热门推荐标签配置：每个标签对应的图片列表
+const recImages = {
+  '博物馆':   ['image/大图-1-2.png', 'image/大图-1-1.png'],
+  '美食':     ['image/大图-2-2.png', 'image/大图-2-1.png'],
+  '网红打卡': ['image/大图-3-2.png', 'image/大图-3-1.png'],
+  '住宿':     ['image/大图-4-2.png', 'image/大图-4-1.png'],
+  '购物':     ['image/大图-5-1.png', 'image/大图-5-2.png'],
+  '休闲娱乐': ['image/大图-6-2.png', 'image/大图-6-1.png'],
+};
+
+function renderRecContent(cat){
+  const imgs = recImages[cat] || [];
+  const grid = document.getElementById('recContent');
+  grid.className = 'masonry';
+  grid.innerHTML = imgs.map(src =>
+    `<div class="mcard">
+      <img src="${src}" alt="${cat}" style="width:100%;height:auto;display:block;border-radius:14px;">
+    </div>`
+  ).join('');
+}
+
+// 热门推荐标签切换
+function switchTab(el,cat){
+  document.querySelectorAll('#recTabs .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+
+  // 记录切换前"热门推荐"标题的视口位置
+  const head = document.querySelector('.rec-panel .sec-head');
+  const headTop = head.getBoundingClientRect().top;
+  const phone = document.getElementById('phone');
+
+  renderRecContent(cat);
+
+  // 保持"热门推荐"标题在视口中的位置不变
+  const newHeadTop = head.getBoundingClientRect().top;
+  const delta = newHeadTop - headTop;
+  phone.scrollTop = phone.scrollTop + delta;
+
+  // 如果内容不够长，滚到最底部
+  const maxScroll = phone.scrollHeight - phone.clientHeight;
+  if (phone.scrollTop > maxScroll) phone.scrollTop = maxScroll;
+}
+
+// 初始渲染第一个标签（博物馆）
+renderRecContent('博物馆');
+
+// 游客服务分组
+const svcGroups = [
+  {title:'产品预订', items:[
+    {img:'image/图标-001.png', e:'✈️', t:'飞机票'},
+    {img:'image/图标-002.png', e:'🚄', t:'火车票'},
+    {img:'image/图标-003.png', e:'🚌', t:'汽车票'},
+    {img:'image/图标-004.png', e:'🚕', t:'打车'},
+  ]},
+  {title:'出行工具', small:true, items:[
+    {img:'image/图标-005.png', e:'🌤️', t:'天气'},
+    {img:'image/图标-006.png', e:'🔤', t:'翻译'},
+    {img:'image/图标-007.png', e:'💱', t:'汇率'},
+    {img:'image/图标-008.png', e:'📷', t:'拍照翻译'},
+    {img:'image/图标-009.png', e:'🌸', t:'拍照识花'},
+  ]},
+  {title:'出行保障', small:true, items:[
+    {img:'image/图标-010.png', e:'🚻', t:'找厕所'},
+    {img:'image/图标-011.png', e:'🅿️', t:'找停车场'},
+    {img:'image/图标-012.png', e:'🍜', t:'找美食'},
+    {img:'image/图标-013.png', e:'🚩', t:'找景点'},
+  ]},
+  {title:'本地服务', small:true, items:[
+    {img:'image/图标-014.png', e:'📞', t:'旅游热线'},
+    {img:'image/图标-015.png', e:'💬', t:'投诉建议'},
+    {img:'image/图标-016.png', e:'🧾', t:'商户核销'},
+    {img:'image/图标-017.png', e:'🎟️', t:'领券中心'},
+  ]},
+];
+document.getElementById('serviceBlocks').innerHTML = svcGroups.map(g=>
+  `<div class="svc-block"><h3>${g.title}</h3><div class="svc-grid">${
+    g.items.map(it=>`<div class="svc-item" onclick="svcTap(this)"><div class="sic" style="${g.small?'width:42px;height:42px;':''}">${it.img ? `<img src="${it.img}" alt="${it.t}" style="width:100%;height:100%;object-fit:contain;">` : `<span class="emoji-base">${it.e}</span>`}</div><span>${it.t}</span></div>`).join('')
+  }</div></div>`
+).join('');
+
+// 底部导航切换
+document.querySelectorAll('#tabbar .tb').forEach(tb=>{
+  tb.addEventListener('click',()=>{
+    // 移除所有选中状态，并切换图标为未选中状态（浅色 -2）
+    document.querySelectorAll('#tabbar .tb').forEach(t=>{
+      t.classList.remove('on');
+      const icon = t.dataset.icon;
+      const img = t.querySelector('.tbi img');
+      if(img && icon) img.src = `image/图标-${icon}-2.png`;
+    });
+    // 设置当前为选中状态，切换图标为选中状态（深色 -1）
+    tb.classList.add('on');
+    const currentIcon = tb.dataset.icon;
+    const currentImg = tb.querySelector('.tbi img');
+    if(currentImg && currentIcon) currentImg.src = `image/图标-${currentIcon}-1.png`;
+
+    const p = tb.dataset.page;
+    document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+    document.getElementById('page-'+p).classList.add('active');
+    document.getElementById('phone').scrollTop=0; window.scrollTo(0,0);
+  });
+});
+
+// 游客服务图标点击动效
+function svcTap(el){
+  const sic = el.querySelector('.sic');
+  sic.style.transform = 'scale(0.85)';
+  sic.style.transition = 'transform 0.12s ease';
+  setTimeout(() => { sic.style.transform = 'scale(1)'; }, 120);
+}
+
+// 数智平江三个卡片进入即横屏：映射到各自横屏浮层
+function memEnterLandscape(sub){
+  var map = { 'sub-memory':'memFsLayer', 'sub-game':'gameFsLayer', 'sub-history':'historyFsLayer' };
+  var layer = map[sub] && document.getElementById(map[sub]);
+  if(!layer) return;
+  document.querySelectorAll('.fs-layer.show').forEach(function(l){ l.classList.remove('show'); });
+  layer.classList.add('show');
+  var d = document.querySelector('.device');
+  if(d) d.classList.add('landscape');   // 手机框逆时针旋转 90°
+  fitDevice();
+}
+// 退出横屏
+function memExitLandscape(){
+  document.querySelectorAll('.fs-layer.show').forEach(function(l){ l.classList.remove('show'); });
+  var d = document.querySelector('.device');
+  if(d) d.classList.remove('landscape');
+  fitDevice();
+}
+
+// 打开数智平江卡片对应的二级页面：隐藏底部导航栏
+function openSubPage(sub){
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.getElementById('page-'+sub).classList.add('active');
+  document.getElementById('tabbar').style.display = 'none';
+  document.getElementById('phone').scrollTop = 0; window.scrollTo(0,0);
+  // 卡片进入即横屏；穿越千年风华（sub-history）保持竖屏
+  if(sub !== 'sub-history') memEnterLandscape(sub);
+}
+
+/* ===== 穿越千年风华：多朝代古装虚拟试穿 ===== */
+var ttfSet = 1;   // 当前示例照片：1=照片1，2=照片2
+var ttfBase = { 1:'image/照片1.png', 2:'image/照片2.png' };
+var ttfData = {
+  '汉':  {p:{1:'image/照片1-汉.png',  2:'image/照片2-汉.png'},  feat:'汉制 · 交领右衽，曲裾深衣，端庄典雅'},
+  '魏晋':{p:{1:'image/照片1-魏晋.png',2:'image/照片2-魏晋.png'},feat:'魏晋制 · 褒衣博带，广袖飘逸，清雅出尘'},
+  '唐':  {p:{1:'image/照片1-唐.png',  2:'image/照片2-唐.png'},  feat:'唐制 · 齐胸襦裙，雍容华美，色彩明丽'},
+  '宋':  {p:{1:'image/照片1-宋.png',  2:'image/照片2-宋.png'},  feat:'宋制 · 褙子清瘦，素雅简约，含蓄婉约'},
+  '明':  {p:{1:'image/照片1-明.png',  2:'image/照片2-明.png'},  feat:'明制 · 袄裙圆领，端庄华贵，纹样精致'},
+  '清':  {p:{1:'image/照片1-清.png',  2:'image/照片2-清.png'},  feat:'清制 · 旗装立领，盘扣马褂，秀丽婉约'}
+};
+var ttfCurrent = null;
+// 选择朝代：仅高亮选中，不切换图片（点击「一键试穿」后才切换）
+function ttfPick(el, key){
+  var box = el.closest('.ttf-dynasties');
+  box.querySelectorAll('.ttf-dyn').forEach(function(d){ d.classList.remove('on'); });
+  el.classList.add('on');
+  ttfCurrent = key;
+}
+// 一键试穿：先显示标注 + 图片切换动效，2s 后标注隐藏并换为对应朝代图片
+var _ttfTrying = false;
+function ttfTryOn(){
+  if(!ttfCurrent){ ttfToast('请先选择一个朝代样式'); return; }
+  if(_ttfTrying) return;
+  _ttfTrying = true;
+  var stage   = document.querySelector('#page-sub-history .ttf-stage');
+  var overlay = document.getElementById('ttfOverlay');
+  var img     = document.getElementById('ttfPhoto');
+  var target  = ttfData[ttfCurrent].p[ttfSet];   // 按当前示例取对应朝代图
+  // 预加载目标图片，避免切换瞬间闪烁
+  var pre = new Image(); pre.src = target;
+  // 先显示标注，同时图片进入切换动效
+  overlay.textContent = ttfCurrent + '制古装虚拟试穿中…';
+  overlay.classList.add('show');
+  stage.classList.add('switching');
+  setTimeout(function(){
+    img.src = target;                   // 换为对应朝代图片
+    overlay.classList.remove('show');   // 标注隐藏
+    stage.classList.remove('switching');// 图片淡入恢复清晰
+    _ttfTrying = false;
+  }, 2000);
+}
+// 服饰特征
+function ttfFeatureBtn(){
+  ttfToast(ttfCurrent ? ttfData[ttfCurrent].feat : '请先选择一个朝代样式');
+}
+// 上传照片：弹出示例选择面板
+function ttfOpenUpload(){
+  document.getElementById('ttfUpload').classList.add('show');
+}
+// 选择示例照片：切换主图为对应原图，重置朝代选择
+function ttfChooseSet(n){
+  ttfSet = n;
+  ttfCurrent = null;
+  document.querySelectorAll('#page-sub-history .ttf-dyn').forEach(function(d){ d.classList.remove('on'); });
+  document.getElementById('ttfPhoto').src = ttfBase[n];
+  document.getElementById('ttfUpload').classList.remove('show');
+}
+// 轻提示
+var _ttfToastTimer = null;
+function ttfToast(msg){
+  var t = document.getElementById('ttfToast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if(_ttfToastTimer) clearTimeout(_ttfToastTimer);
+  _ttfToastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+}
+// 朝代选择器：鼠标滚轮竖向滚动映射为横向滚动（不支持拖拽）
+(function(){
+  var box = document.querySelector('.ttf-dynasties');
+  if(!box) return;
+  box.addEventListener('wheel', function(e){
+    if(e.deltaY === 0) return;
+    box.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive:false });
+})();
+
+// 从二级页面返回数智平江：恢复底部导航栏
+function backToMap(){
+  if(typeof gameCloseTool === 'function') gameCloseTool(); // 收起寻宝工具面板
+  memExitLandscape(); // 若处于横屏，先退出
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.getElementById('page-map').classList.add('active');
+  document.getElementById('tabbar').style.display = 'flex';
+  document.getElementById('phone').scrollTop = 0; window.scrollTo(0,0);
+}
+
+// 打开首页「平江历史街区地图」二级界面：保留顶部栏、隐藏底部导航栏
+function openStreetMap(){
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.getElementById('page-street-map').classList.add('active');
+  document.getElementById('tabbar').style.display = 'none';
+  document.getElementById('phone').scrollTop = 0; window.scrollTo(0,0);
+}
+
+// 从二级界面返回首页：恢复底部导航栏并高亮首页
+function backToHome(){
+  memExitLandscape();
+  document.getElementById('tabbar').style.display = 'flex';
+  document.querySelector('#tabbar .tb[data-page="home"]').click();
+  document.getElementById('phone').scrollTop = 0; window.scrollTo(0,0);
+}
+
+// ============ 那年朝花今夕拾：横屏古今切换（单组件 + 右侧场景切换） ============
+(function(){
+  var box = document.getElementById('memFsCompare');
+  if(!box) return;
+  var device = document.querySelector('.device');
+  var fsLayer = document.getElementById('memFsLayer');
+  var dragging = false;
+
+  // 拖动分割线（限制 0~100）
+  function setPos(clientX){
+    var rect = box.getBoundingClientRect();
+    var pct = ((clientX - rect.left) / rect.width) * 100;
+    if(pct < 0) pct = 0;
+    if(pct > 100) pct = 100;
+    box.style.setProperty('--pos', pct + '%');
+  }
+  box.addEventListener('mousedown', function(e){ if(e.target.closest('.nav-btn')) return; dragging = true; setPos(e.clientX); e.preventDefault(); });
+  window.addEventListener('mousemove', function(e){ if(dragging) setPos(e.clientX); });
+  window.addEventListener('mouseup', function(){ dragging = false; });
+  box.addEventListener('touchstart', function(e){ if(e.target.closest('.nav-btn')) return; dragging = true; setPos(e.touches[0].clientX); }, {passive:true});
+  box.addEventListener('touchmove', function(e){ if(dragging) setPos(e.touches[0].clientX); }, {passive:true});
+  box.addEventListener('touchend', function(){ dragging = false; });
+
+  // 右侧场景切换：点击圆角矩形切换主图组件对应的古今图片
+  var tabs = document.getElementById('memSceneTabs');
+  var imgBefore = document.getElementById('memFsBefore');
+  var imgAfter = document.getElementById('memFsAfter');
+  var note = document.getElementById('memNote');
+  // 初始化标注文字为当前选中场景
+  var initTab = tabs && tabs.querySelector('.stab.is-active');
+  if(note && initTab) note.textContent = initTab.getAttribute('data-note') || '';
+  if(tabs && imgBefore && imgAfter){
+    tabs.addEventListener('click', function(e){
+      var tab = e.target.closest('.stab');
+      if(!tab || tab.classList.contains('disabled')) return;
+      imgBefore.src = tab.getAttribute('data-before');
+      imgAfter.src = tab.getAttribute('data-after');
+      if(note) note.textContent = tab.getAttribute('data-note') || '';
+      box.style.setProperty('--pos', '50%'); // 切换后分割线复位
+      tabs.querySelectorAll('.stab').forEach(function(t){ t.classList.remove('is-active'); });
+      tab.classList.add('is-active');
+    });
+  }
+
+  // 定位导航按钮：阻止触发拖动，点击在组件内弹出提示
+  var navBtn = box.querySelector('.nav-btn');
+  if(navBtn){
+    navBtn.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+    navBtn.addEventListener('touchstart', function(e){ e.stopPropagation(); }, {passive:true});
+    navBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var tip = box.querySelector('.nav-toast');
+      if(tip){
+        tip.classList.add('show');
+        clearTimeout(box.__navTipTimer);
+        box.__navTipTimer = setTimeout(function(){ tip.classList.remove('show'); }, 1600);
+      }
+    });
+  }
+
+  // 语音播报按钮：阻止触发拖动，点击在组件内弹出提示
+  var voiceBtn = box.querySelector('.voice-btn');
+  if(voiceBtn){
+    voiceBtn.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+    voiceBtn.addEventListener('touchstart', function(e){ e.stopPropagation(); }, {passive:true});
+    voiceBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var tip = box.querySelector('.voice-toast');
+      if(tip){
+        tip.classList.add('show');
+        clearTimeout(box.__voiceTipTimer);
+        box.__voiceTipTimer = setTimeout(function(){ tip.classList.remove('show'); }, 1600);
+      }
+    });
+  }
+})();
+
+// ============ 数智平江卡片：注释图标点击显示标注文字 ============
+(function(){
+  var btns = document.querySelectorAll('#page-map .note-btn');
+  if(!btns.length) return;
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation(); // 阻止触发卡片跳转
+      var tip = btn.parentNode.querySelector('.note-tip');
+      if(!tip) return;
+      var showing = tip.classList.contains('show');
+      // 同一时刻只显示一个标注
+      document.querySelectorAll('#page-map .note-tip.show').forEach(function(t){ t.classList.remove('show'); });
+      if(!showing) tip.classList.add('show');
+    });
+  });
+})();
+// 我的页面图标点击交互反馈（参考首页 quickTap）
+function profileTap(el){
+  const icon = el.querySelector('.oic') || el.querySelector('.bic') || el.querySelector('.mi');
+  if(icon){
+    icon.style.transform = 'scale(0.85)';
+    icon.style.transition = 'transform 0.12s ease';
+    setTimeout(() => { icon.style.transform = 'scale(1)'; }, 120);
+  }
+}
+// 交互反馈 —— 点击图标无跳转，仅视觉反馈
+function quickTap(el, t){
+  // 点击动效：短暂缩放反馈
+  const ic = el.querySelector('.ic');
+  ic.style.transform = 'scale(0.85)';
+  ic.style.transition = 'transform 0.12s ease';
+  setTimeout(() => { ic.style.transform = 'scale(1)'; }, 120);
+  // 游客服务跳转到对应页面
+  if(t==='游客服务'){ document.querySelector('#tabbar .tb[data-page="service"]').click(); }
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+// 实时时钟：每秒更新状态栏时间
+function updateClock(){
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const timeStr = hh + ':' + mm;
+  document.querySelectorAll('.time').forEach(el => el.textContent = timeStr);
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// 轮播图功能
+let currentSlide = 0;
+let slideTimer;
+const slides = document.querySelectorAll('.hero-slide');
+const dots = document.querySelectorAll('.hero-dots .dot');
+
+function showSlide(index){
+  // 确保索引在有效范围内
+  if(index >= slides.length) index = 0;
+  if(index < 0) index = slides.length - 1;
+  currentSlide = index;
+
+  // 切换幻灯片
+  slides.forEach((slide, i) => {
+    slide.classList.toggle('active', i === currentSlide);
+  });
+
+  // 切换指示点
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('active', i === currentSlide);
+  });
+}
+
+function nextSlide(){
+  showSlide(currentSlide + 1);
+}
+
+function startAutoSlide(){
+  slideTimer = setInterval(nextSlide, 3000); // 每3秒自动切换
+}
+
+function resetAutoSlide(){
+  clearInterval(slideTimer);
+  startAutoSlide();
+}
+
+// 点击指示点切换
+dots.forEach(dot => {
+  dot.addEventListener('click', () => {
+    const index = parseInt(dot.dataset.index);
+    showSlide(index);
+    resetAutoSlide(); // 手动切换后重置自动播放
+  });
+});
+
+// 点击轮播图切换到下一张
+document.querySelector('.hero-slides').addEventListener('click', () => {
+  nextSlide();
+  resetAutoSlide();
+});
+
+// 启动自动轮播
+startAutoSlide();
+
+// 外框自适应视口：transform scale 整体缩放 + 计算居中坐标，四周留白，外部不滚动
+// landscape 状态下手机框绕中心逆时针旋转 90°（保持原大小不变，仅旋转）
+function fitDevice(){
+  const d = document.querySelector('.device');
+  if(!d) return;
+  const pad = 16; // 四周留白
+  const W = 475, H = 972; // 外框原始尺寸
+  const rotated = d.classList.contains('landscape');
+  // 缩放比始终按竖屏尺寸计算：旋转时保持原大小不变，只叠加旋转
+  const scale = Math.min((window.innerWidth - pad*2)/W, (window.innerHeight - pad*2)/H);
+  d.style.transformOrigin = 'center center';
+  d.style.left = ((window.innerWidth - W)/2) + 'px';
+  d.style.top  = ((window.innerHeight - H)/2) + 'px';
+  d.style.transform = (rotated ? 'rotate(-90deg) ' : '') + 'scale(' + scale + ')';
+  layoutMemFs(scale);
+}
+// 同步横屏浮层尺寸：屏幕区旋转后可视区变为 (932×430)·scale，居中覆盖旋转后的屏幕窗口
+function layoutMemFs(scale){
+  const winW = 430, winH = 932; // 竖屏时屏幕窗口内尺寸
+  document.querySelectorAll('.fs-layer').forEach(function(layer){
+    if(!layer.classList.contains('show')) return;
+    layer.style.width  = (winH * scale) + 'px'; // 旋转后可视宽 = 原高
+    layer.style.height = (winW * scale) + 'px'; // 旋转后可视高 = 原宽（430）
+    layer.style.borderRadius = (57 * scale) + 'px'; // 与屏幕区圆角匹配，裁掉四角溢出
+  });
+}
+window.addEventListener('resize', fitDevice);
+window.addEventListener('load', fitDevice);
+fitDevice();
+
+// 趣味寻宝游戏：点击景点小图，短暂缩小回弹的按压反馈（复刻首页图标交互）
+document.querySelectorAll('#gameFsLayer .game-spot').forEach(function(el, idx){
+  el.addEventListener('click', function(){
+    el.style.transform = 'scale(0.85)';
+    el.style.transition = 'transform 0.12s ease';
+    setTimeout(function(){ el.style.transform = 'scale(1)'; }, 120);
+    // 前 4 个景点(0.1-0.4)金币已收集，其余(0.5-0.9)等待解锁
+    if(idx < 4){ gameShowNotice('金币已收集'); }
+    else { gameShowNotice('等待解锁中'); }
+    gameCloseTool();  // 点击景点顺带收起工具面板
+  });
+});
+
+// ============ 右上角工具交互：选择路线 / 我的背包 / 收集进度 ============
+var gameCurTool = null;      // 当前展开的工具
+var gameRouteSel = -1;       // 已选路线索引
+
+// 顶部提示标注：短暂显示后自动淡出
+function gameShowNotice(text){
+  var n = document.getElementById('gameNotice');
+  if(!n) return;
+  n.textContent = text;
+  n.classList.add('show');
+  clearTimeout(n._t);
+  n._t = setTimeout(function(){ n.classList.remove('show'); }, 2200);
+}
+
+// 收起工具面板并清除高亮
+function gameCloseTool(){
+  var p = document.getElementById('gameToolPanel');
+  if(p) p.classList.remove('show');
+  document.querySelectorAll('#gameFsLayer .game-tool').forEach(function(t){ t.classList.remove('is-active'); });
+  gameCurTool = null;
+}
+
+// 点击工具图标
+function gameToggleTool(kind, el){
+  var panel = document.getElementById('gameToolPanel');
+  // 再次点击同一工具则收起
+  if(gameCurTool === kind){ gameCloseTool(); return; }
+  gameCloseTool();
+
+  gameCurTool = kind;
+  el.classList.add('is-active');
+
+  if(kind === 'route'){
+    var routes = ['推荐路线1','推荐路线2','推荐路线3'];
+    panel.innerHTML = '<div class="gt-panel-title">选择路线</div>' +
+      routes.map(function(r,i){
+        return '<div class="gt-opt' + (i===gameRouteSel?' is-active':'') + '" onclick="gamePickRoute(' + i + ',\'' + r + '\')">' +
+               '<span class="gt-dot"></span>' + r + '</div>';
+      }).join('');
+    panel.classList.add('show');
+  } else if(kind === 'bag'){
+    // 我的背包：逐行展示已收集的 4 枚金币（图标 + 全称）
+    var bagNames = ['状元博物馆','吴宅门厅陈设处','寿安桥桥身处','评弹馆入口牌匾处'];
+    var coins = bagNames.map(function(nm){
+      return '<div class="gt-bag-item"><img src="image/金币.png" alt=""><span>' + nm + '</span></div>';
+    }).join('');
+    // 额外奖励：拙政园门票券
+    coins += '<div class="gt-bag-item"><img src="image/门票.png" alt=""><span>拙政园门票</span></div>';
+    panel.innerHTML = '<div class="gt-panel-title">我的背包</div>' +
+      '<div class="gt-bag">' + coins + '</div>';
+    panel.classList.add('show');
+  } else if(kind === 'progress'){
+    // 收集进度：右侧下拉框，用进度条形式显示 4/9
+    var got = 4, total = 9, pct = Math.round(got/total*100);
+    panel.innerHTML = '<div class="gt-panel-title">收集进度</div>' +
+      '<div class="gt-progress">' +
+        '<div class="gt-progress-head">' +
+          '<span class="gt-frac">' + got + '<small>/' + total + '</small></span>' +
+          '<span class="gt-pct">' + pct + '%</span>' +
+        '</div>' +
+        '<div class="gt-bar"><div class="gt-bar-fill" id="gtBarFill"></div></div>' +
+      '</div>';
+    panel.classList.add('show');
+    // 进度条从 0 动画增长到目标百分比
+    var fill = document.getElementById('gtBarFill');
+    if(fill){ setTimeout(function(){ fill.style.width = pct + '%'; }, 30); }
+  }
+}
+
+// 选择某条推荐路线
+function gamePickRoute(i, name){
+  gameRouteSel = i;
+  gameShowNotice('已选择 ' + name);
+  gameCloseTool();
+}
+
+</script>
+</body>
+</html>
